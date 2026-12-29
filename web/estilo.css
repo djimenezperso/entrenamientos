@@ -1186,3 +1186,13 @@ html[data-tema="claro"] .comida-fila.toca .cfp { background: #FFF8E6; border-col
 .cfp-pie small { color: var(--suave); }
 .cfp-pie .mini-btn { min-height: 36px; margin: 0; }
 .caja-pauta .pt-horario li { grid-template-columns: 110px 1fr; }
+
+/* ---------- móvil girado (horizontal) ----------
+   iOS agranda el texto al girar si no se le dice que no, y el notch tapa los lados. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .nav { bottom: calc(8px + var(--seguro-abajo)); height: 56px; }
+  .nav button { height: 44px; }
+  .hoja { max-height: calc(100dvh - 24px); overflow-y: auto; }
+  .crono { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+}
