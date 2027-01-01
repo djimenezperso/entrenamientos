@@ -1261,6 +1261,20 @@ async function api(accion,datos={}){
     const j=await r.json().catch(()=>({}));if(r.status===401&&C.token){C.token=null;C.st=null;LS.set("an_token",null)}return j}
   catch(e){return {error:"red"}}
 }
+async function baja(accion,datos={}){
+  try{const r=await fetch(API+"-baja",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion,token:C.token,lang:LANG,...datos})});return await r.json()}catch(e){return {error:"red"}}
+}
+/* suscripción: se cancela aquí, con dos toques, y el acceso sigue hasta el final del mes pagado */
+async function pintaBaja(){
+  const b=$("#baja");if(!b)return;const r=await baja("estado");if(!r.sub||!b.isConnected)return;
+  const fin=x=>{const f=new Date(x).toLocaleDateString(LANG==="en"?"en-GB":LANG,{day:"numeric",month:"long",year:"numeric"});b.innerHTML=`<p class="note" style="margin:6px 0 0">${t("Suscripción cancelada. Tienes acceso hasta el ","Abonnement résilié. Tu gardes l'accès jusqu'au ","Subscription cancelled. You have access until ")}<b>${f}</b>.</p>`};
+  if(r.hasta)return fin(r.hasta);
+  const ini=()=>{b.innerHTML=`<button class="lnk" style="padding:10px 4px">${t("Cancelar mi suscripción","Résilier mon abonnement","Cancel my subscription")}</button>`;b.firstChild.onclick=seguro};
+  const seguro=()=>{b.innerHTML=`<p class="note" style="margin:8px 0">${t("¿Seguro? No se te cobrará más y podrás usarlo hasta el final del mes pagado.","C'est sûr ? Plus aucun prélèvement, et tu peux l'utiliser jusqu'à la fin du mois payé.","Are you sure? No more charges, and you can use it until the end of the month you paid for.")}</p><div class="duo"><button class="btn sec">${t("Seguir","Garder","Keep it")}</button><button class="btn">${t("Sí, cancelar","Oui, résilier","Yes, cancel")}</button></div>`;
+    const [no,si]=b.querySelectorAll("button");no.onclick=ini;si.onclick=async()=>{no.disabled=si.disabled=true;const q=await baja("cancelar");if(q.ok)return fin(q.hasta);
+      b.innerHTML=`<p class="note" style="margin:8px 0 0">${t("No se ha podido cancelar desde aquí. Escríbenos y lo hacemos hoy:","La résiliation n'a pas abouti. Écris-nous et on le fait aujourd'hui :","It couldn't be cancelled here. Write to us and we'll do it today:")} <a style="color:var(--or)" href="mailto:djimenezpenapro@gmail.com?subject=${encodeURIComponent(t("Cancelar mi suscripción al Analizador","Résilier mon abonnement à l'Analyseur","Cancel my Analyzer subscription"))}">djimenezpenapro@gmail.com</a></p>`}};
+  ini();
+}
 const ERR={email:t("Ese email no parece válido.","Cet e-mail ne semble pas valide.","That email doesn't look valid."),codigo:t("El código no es correcto.","Le code n'est pas correct.","That code isn't right."),caducado:t("El código ha caducado. Pide otro.","Le code a expiré. Demandes-en un autre.","The code has expired. Ask for a new one."),muchos:t("Demasiados códigos. Espera un rato.","Trop de codes. Attends un peu.","Too many codes. Wait a little."),sin_email:t("El acceso por email se está activando. Vuelve a probar en unos minutos.","La connexion par e-mail est en cours d'activation. Réessaie dans quelques minutes.","Email sign-in is being switched on. Try again in a few minutes."),red:t("Sin conexión. Vuelve a probar.","Pas de connexion. Réessaie.","No connection. Try again.")};
 function urlPago(base=PAGO){return base+"?prefilled_email="+encodeURIComponent(C.st.email)+"&client_reference_id="+encodeURIComponent(C.st.id)+"&locale="+LANG}
 function pintaCuenta(){
@@ -1268,11 +1282,11 @@ function pintaCuenta(){
   if(st){
     const pct=Math.min(100,st.usados/st.limite*100),quedan=Math.max(0,st.limite-st.usados);
     el.innerHTML=`<div class="top"><span>📧 ${st.email}</span><button class="lnk" id="salir">${t("Salir","Déconnexion","Sign out")}</button></div>`+
-      (st.pro?`<p style="margin:8px 0 0;font-weight:700;color:var(--ok)">⭐ ${t("Plan ilimitado activo","Formule illimitée active","Unlimited plan active")}</p>`:
+      (st.pro?`<p style="margin:8px 0 0;font-weight:700;color:var(--ok)">⭐ ${t("Plan ilimitado activo","Formule illimitée active","Unlimited plan active")}</p><div id="baja"></div>`:
       `<div class="barra"><i style="width:${pct}%"></i></div><div class="top"><span><b>${quedan}</b> ${st.limite>3?t("análisis disponibles","analyses disponibles","analyses left"):t("análisis de prueba gratis","analyses d'essai gratuites","free trial analyses left")} (${st.usados}/${st.limite})</span></div>
        <button class="btn sec" id="hazPro" style="width:100%;margin-top:10px">⭐ ${t("Más análisis: 10 por 4,99 € o ilimitado","Plus d'analyses : 10 pour 4,99 € ou illimité","More analyses: 10 for €4.99 or unlimited")}</button>`);
     $("#salir").onclick=async()=>{await api("salir");C.token=null;C.st=null;LS.set("an_token",null);C.paso="email";pintaCuenta()};
-    if($("#hazPro"))$("#hazPro").onclick=()=>muro(false);
+    if($("#hazPro"))$("#hazPro").onclick=()=>muro(false);if(st.pro)pintaBaja();
     return;
   }
   el.innerHTML=`<h2 style="margin-bottom:4px">🔓 ${t("Entra para analizar","Connecte-toi pour analyser","Sign in to analyze")}</h2>
@@ -1282,12 +1296,12 @@ function pintaCuenta(){
     `<div class="msg">${C.msg}</div>`;
   const ocupa=b=>{C.ocupado=b;el.querySelectorAll("button").forEach(x=>x.disabled=b)};
   if(C.paso==="email"){
-    const go=async()=>{C.email=$("#cEmail").value.trim().toLowerCase();LS.set("an_email",C.email);ocupa(true);const r=await api("codigo",{email:C.email});ocupa(false);
+    const go=async()=>{if(LS.get("an_legal")!==LEGAL.V){LEGAL.abre(0,()=>{LS.set("an_legal",LEGAL.V);go()});return}C.email=$("#cEmail").value.trim().toLowerCase();LS.set("an_email",C.email);ocupa(true);const r=await api("codigo",{email:C.email});ocupa(false);
       if(r.ok){C.paso="codigo";C.msg=""}else C.msg=ERR[r.error]||ERR.red;pintaCuenta();if(C.paso==="codigo")$("#cCodigo").focus()};
     $("#cEnviar").onclick=go;$("#cEmail").onkeydown=e=>{if(e.key==="Enter")go()};
   }else{
     const go=async()=>{ocupa(true);const r=await api("entrar",{email:C.email,codigo:$("#cCodigo").value,recomienda:(()=>{try{return localStorage.getItem("an_recomienda")||""}catch(e){return ""}})()});ocupa(false);
-      if(r.token){C.token=r.token;LS.set("an_token",r.token);delete r.token;C.st=r;C.msg="";pintaCuenta();pagoPendiente()}else{C.msg=ERR[r.error]||ERR.red;pintaCuenta()}};
+      if(r.token){C.token=r.token;LS.set("an_token",r.token);delete r.token;C.st=r;C.msg="";baja("acepta",{version:LEGAL.V});pintaCuenta();pagoPendiente()}else{C.msg=ERR[r.error]||ERR.red;pintaCuenta()}};
     $("#cEntrar").onclick=go;$("#cCodigo").oninput=e=>{if(e.target.value.replace(/\D/g,"").length===6)go()};
     $("#cOtro").onclick=()=>{C.paso="email";C.msg="";pintaCuenta()};
   }
@@ -1300,8 +1314,9 @@ function muro(agotado=true){
       ${opc(t("10 análisis","10 analyses","10 analyses"),"4,99 €",t("pago único","paiement unique","one-off"),urlPago(PAGO_PACK),t("Comprar 10","Acheter 10","Buy 10"),false)}
       ${opc(t("Ilimitado","Illimité","Unlimited"),"9,99 €",t("/ mes","/ mois","/ month"),urlPago(),t("Suscribirme","M'abonner","Subscribe"),true)}
     </div>
-    <ul><li>${t("Barra y posición con IA, y vídeo para descargar","Barre et position par IA, et vidéo à télécharger","Bar and AI position, plus a video to download")}</li><li>${t("El ilimitado lo cancelas cuando quieras","L'illimité se résilie quand tu veux","Cancel unlimited anytime")}</li></ul>
+    <ul><li>${t("Barra y posición con IA, y vídeo para descargar","Barre et position par IA, et vidéo à télécharger","Bar and AI position, plus a video to download")}</li><li>${t("El ilimitado lo cancelas cuando quieras","L'illimité se résilie quand tu veux","Cancel unlimited anytime")}</li><li>${t("Al comprar aceptas las","En achetant, tu acceptes les","By buying you accept the")} <button class="lnk" id="muroLegal" style="padding:0">${t("condiciones","conditions","terms")}</button></li></ul>
     <button class="lnk" id="muroX" style="margin-top:10px">${t("Ahora no","Pas maintenant","Not now")}</button>`;
+  $("#muroLegal").onclick=()=>LEGAL.abre(0);
   $("#muro").classList.remove("hidden");$("#muroX").onclick=()=>$("#muro").classList.add("hidden");
 }
 function toast(m){const d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),4500)}
@@ -1358,5 +1373,6 @@ $("#qrX").onclick=()=>$("#qrM").classList.add("hidden");
 $("#qrM").onclick=e=>{if(e.target.id==="qrM")$("#qrM").classList.add("hidden")};
 paso();
 </script>
+<script src="/legal.js"></script>
 </body>
 </html>

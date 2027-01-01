@@ -39,7 +39,7 @@
 const D = {
   nombre: "Diego Jiménez Peña",
   marca: "Djimenez Prog",
-  siret: "894 314 020 00013",
+  siret: "894 314 020 00021",
   direccion: "49 rue Ramey, 75018 Paris, France",
   email: "djimenezpenapro@gmail.com",
   tel: "+33 6 75 98 75 99",
@@ -47,7 +47,7 @@ const D = {
   mediador: "",         // ← médiateur de la consommation (obligatorio en Francia)
   precio: "39 €",
   prueba: "7",
-  actualizado: "22/11/2026",
+  actualizado: "01/01/2027",
 };
 const falta = (v, txt) => v ? v : `<span class="falta">${txt}</span>`;
 
@@ -115,7 +115,7 @@ fr: {
 <h2>7. Responsabilité</h2>
 <p>${D.marca} s'engage à fournir le service avec soin mais ne peut garantir une disponibilité sans interruption de l'appli. Sa responsabilité ne saurait être engagée en cas de mauvaise exécution des exercices ou de non-respect des consignes.</p>
 <h2>8. Litiges</h2>
-<p>Droit français. En cas de litige, contactez d'abord ${D.email}. Vous pouvez recourir gratuitement au médiateur de la consommation : ${falta(D.mediador, "médiateur à désigner")}, ou à la plateforme européenne de règlement en ligne des litiges.</p>
+<p>Droit français. En cas de litige, contactez d'abord ${D.email}. Vous pouvez recourir gratuitement au médiateur de la consommation : ${falta(D.mediador, "médiateur à désigner")}.</p>
 </section>`,
 },
 es: {
@@ -180,7 +180,7 @@ es: {
 <h2>7. Responsabilidad</h2>
 <p>${D.marca} presta el servicio con cuidado pero no puede garantizar que la app funcione siempre sin interrupciones. No responde de una mala ejecución de los ejercicios ni de no seguir las indicaciones.</p>
 <h2>8. Conflictos</h2>
-<p>Ley francesa. Ante cualquier problema, escribe primero a ${D.email}. Puedes acudir gratis al mediador de consumo: ${falta(D.mediador, "mediador por designar")}, o a la plataforma europea de resolución de litigios en línea.</p>
+<p>Ley francesa. Ante cualquier problema, escribe primero a ${D.email}. Puedes acudir gratis al mediador de consumo: ${falta(D.mediador, "mediador por designar")}.</p>
 </section>`,
 },
 };
